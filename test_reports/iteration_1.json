@@ -1,0 +1,37 @@
+{
+  "summary": "First testing run for Rosewood Clinic Attendance MVP. Backend: 15/15 pytest tests pass (auth, employees CRUD + fingerprint enroll, shifts CRUD, public /attendance/scan toggle + 404 for unknown fp, late detection via shift assignment, dashboard stats). Frontend: full end-to-end Playwright flow passes — login (wrong + correct), dashboard KPIs + 7-day chart, add employee, enroll fingerprint (Pending -> Enrolled), kiosk simulate scan (Welcome on 1st, Goodbye/Worked Xh on 2nd), reports filter + presets + CSV download, shifts create + seeded Morning visible, logout clears auth + protected route redirects to /login.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/login", "issue": "seed_admin only rotates password when wrong — does not enforce ADMIN_NAME or normalize email casing on existing record; acceptable for MVP."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard chart", "issues": ["Recharts logs a transient 'width(-1) height(-1)' warning on first paint before layout settles (recharts ResponsiveContainer). Cosmetic console warning only — chart renders correctly afterwards."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_clinic_attendance.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py: attendance_scan computes shift_start using datetime.combine with timezone.utc + parse_hhmm(shift.start_time). Shifts are stored in HH:MM with no timezone info, so late detection is interpreted in UTC. If the clinic operates in a non-UTC timezone the late flag will be off by the UTC offset. Consider storing/clinic timezone or accepting an env var like CLINIC_TZ.",
+    "server.py: /api/attendance/scan is intentionally public (per spec). It is rate-limit free and accepts any fingerprint_id payload — fine for a LAN bridge, but if exposed publicly add a shared-secret header from the bridge.",
+    "Kiosk.js (line ~30): loads /api/employees which requires Bearer token. The kiosk route is unprotected, so a kiosk opened without a token (e.g. from a fresh browser) silently shows 'No enrolled employees' and Simulate scan stays disabled. Works as designed because spec says kiosk is opened from inside the admin app, but worth documenting.",
+    "Employees modal <select> options receive an injected <span> from Emergent dev tooling that React flags as a hydration warning ('In HTML, <span> cannot be a child of <option>'). This is an Emergent runtime instrumentation issue, not application code; main agent does not need to fix.",
+    "Dashboard.js: setInterval(fetch, 15000) keeps polling even after logout; effect cleanup clears interval on unmount so OK, but worth noting the dashboard doesn't react to manual attendance creates without waiting for the next poll (or page nav)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_clinic_attendance.py (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@clinic.com / admin123 (matches /app/memory/test_credentials.md and /app/backend/.env)",
+  "seed_data_creation": "Tests create TEST_-prefixed employees/shifts and UI_-prefixed entries; all cleaned up at end of run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests live at /app/backend/tests/test_clinic_attendance.py — run with: REACT_APP_BACKEND_URL=https://biometric-clinic.preview.emergentagent.com pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml. Frontend uses Bearer token in localStorage (key 'clinic_token'); kiosk uses the same axios instance, so it only loads enrolled employees if the admin is logged in. For pure-bridge testing hit POST /api/attendance/scan directly (no auth). Late-detection test relies on UTC clock — skipped between 00:00-00:03 UTC."
+}

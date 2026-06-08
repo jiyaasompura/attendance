@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@200,400,500,700,800&f[]=manrope@400,500,600,700&f[]=jetbrains-mono@400,500&display=swap");
+
+:root {
+    --bg: #fffafd;
+    --surface: #ffffff;
+    --primary: #ff0592;
+    --primary-hover: #d1006f;
+    --primary-fg: #ffffff;
+    --secondary: #ffe5f3;
+    --secondary-fg: #5c2840;
+    --text: #1f0d1a;
+    --muted: #8a7882;
+    --border: #f4d6e6;
+    --success: #2bb673;
+    --error: #e23a3a;
+    --warning: #f3a712;
+}
+
+@layer base {
+    :root {
+        --background: 330 100% 99%;
+        --foreground: 320 35% 10%;
+        --card: 0 0% 100%;
+        --card-foreground: 320 35% 10%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 320 35% 10%;
+        --primary: 326 100% 51%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 330 100% 95%;
+        --secondary-foreground: 326 39% 26%;
+        --muted: 330 100% 95%;
+        --muted-foreground: 327 7% 50%;
+        --accent: 330 100% 95%;
+        --accent-foreground: 320 35% 10%;
+        --destructive: 0 75% 56%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 326 60% 90%;
+        --input: 326 60% 90%;
+        --ring: 326 100% 51%;
+        --radius: 1rem;
+        --chart-1: 326 100% 51%;
+        --chart-2: 158 62% 44%;
+        --chart-3: 36 90% 51%;
+        --chart-4: 320 35% 10%;
+        --chart-5: 327 7% 50%;
+    }
+}
+
+* {
+    border-color: hsl(var(--border));
+}
+
+html,
+body,
+#root {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+    font-family: "Cabinet Grotesk", "Manrope", sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.font-mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.overline {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+}
+
+/* Grain background */
+.grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+        rgba(45, 40, 40, 0.04) 1px,
+        transparent 1px
+    );
+    background-size: 3px 3px;
+    z-index: 1;
+    mix-blend-mode: multiply;
+}
+
+/* Kiosk scanner pulse */
+@keyframes pulse-ring {
+    0% {
+        transform: scale(0.85);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(2);
+        opacity: 0;
+    }
+}
+
+.pulse-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--primary);
+    animation: pulse-ring 2.6s cubic-bezier(0.25, 0.9, 0.3, 1) infinite;
+}
+
+.pulse-ring.delay-1 {
+    animation-delay: 0.7s;
+}
+.pulse-ring.delay-2 {
+    animation-delay: 1.4s;
+}
+
+.pulse-ring.scanning {
+    animation-duration: 1.2s;
+    border-color: var(--primary-hover);
+}
+.pulse-ring.success {
+    animation-duration: 1.6s;
+    border-color: var(--success);
+}
+.pulse-ring.error {
+    animation-duration: 1.6s;
+    border-color: var(--error);
+}
+
+/* Selection */
+::selection {
+    background: var(--primary);
+    color: var(--primary-fg);
+}
+
+.kiosk-scanner-shadow {
+    box-shadow: 0 8px 60px rgba(255, 5, 146, 0.22);
+}
+
+/* Hide scrollbar but keep functionality */
+.scroll-clean::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.scroll-clean::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+    [data-debug-wrapper="true"] > * {
+        margin-left: inherit;
+        margin-right: inherit;
+        margin-top: inherit;
+        margin-bottom: inherit;
+        padding-left: inherit;
+        padding-right: inherit;
+        padding-top: inherit;
+        padding-bottom: inherit;
+        column-gap: inherit;
+        row-gap: inherit;
+        gap: inherit;
+    }
+}

@@ -1,0 +1,101 @@
+{
+  "theme_and_archetype": {
+    "theme": "Light",
+    "archetype": "Archetype 3 (Pastel & Soft) mixed with Swiss High-Contrast structure",
+    "rationale": "The domain is healthcare/clinic attendance, requiring a trustworthy, clean, and approachable 'editorial healthcare' aesthetic. We avoid the clinical 'tech blue' and opt for a sophisticated 'Blush & Bone' palette (pink and white) that feels warm but structural, avoiding any childish undertones through strict grid usage and premium typography."
+  },
+  "design_principles": [
+    "Editorial Authority: Use massive, tightly tracked serif or grotesque headings against highly legible body fonts to mimic a high-end health magazine.",
+    "Breathe: Extreme negative space. The kiosk screen should be 80% empty space focusing purely on the scanner and the time.",
+    "Soft Brutalism: No heavy drop shadows. Use 1px borders with soft rose tints to define edges.",
+    "Restrained Motion: Motion is only used to indicate system status (e.g., the pulsing of the fingerprint scanner)."
+  ],
+  "colors": {
+    "background": "#FCFAFA",
+    "surface": "#FFFFFF",
+    "primary": "#D9A8A8",
+    "primary_hover": "#C69090",
+    "primary_foreground": "#2D2828",
+    "secondary": "#F4EBEB",
+    "secondary_foreground": "#5C5454",
+    "text_main": "#2D2828",
+    "text_muted": "#8A7E7E",
+    "border": "#EBE0E0",
+    "success": "#A3B899",
+    "error": "#CD8B8B",
+    "warning": "#E5C899"
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Cabinet Grotesk",
+      "body": "Manrope",
+      "mono": "JetBrains Mono"
+    },
+    "scale": {
+      "h1_hero": "text-6xl tracking-tighter font-light",
+      "h2_section": "text-3xl tracking-tight font-medium",
+      "h3_card": "text-xl font-medium",
+      "body": "text-base font-normal leading-relaxed",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-[#8A7E7E]"
+    },
+    "implementation_notes": "Never use Inter. Headings must have tight tracking. Kiosk clock should use the h1_hero scale but scaled up to text-[8vw] fluidly."
+  },
+  "spacing_and_layout": {
+    "general": "Double standard padding. Use p-8 or p-12 for card interiors and section padding.",
+    "dashboard_grid": "Control Room Grid. grid-cols-1 md:grid-cols-4. 1px borders defining the grid. Minimal gaps (gap-6).",
+    "kiosk_layout": "Zen Minimalist. Flex column, center aligned, 100vh. Massive padding."
+  },
+  "component_customizations": {
+    "cards": "Remove default Shadcn shadows. Apply `bg-white border border-[#EBE0E0] rounded-2xl p-6`. Subtle `-translate-y-1` transition on hover for interactive cards.",
+    "buttons": "Pill-shaped (`rounded-full`). Primary buttons use `bg-[#D9A8A8] text-[#2D2828] hover:bg-[#C69090]`. Use high contrast.",
+    "tables": "Clean rows. `border-b border-[#EBE0E0]`. Header text should use the 'overline' typography style. Hover rows get `bg-[#F4EBEB]/50`.",
+    "inputs": "Minimalist inputs. `bg-transparent border-b-2 border-[#EBE0E0] rounded-none px-0 focus:border-[#D9A8A8] focus:ring-0`. No harsh outline boxes if possible, or very soft rounded rectangles."
+  },
+  "motion_and_interactions": {
+    "fingerprint_pulse": "Use framer-motion. Animate concentric SVG circles originating from the scanner icon. `animate={{ scale: [1, 1.5, 2], opacity: [0.6, 0.2, 0] }}` with `transition={{ duration: 2, repeat: Infinity }}`.",
+    "page_transitions": "Fade in with a slight upward translation (`y: 10, opacity: 0` to `y: 0, opacity: 1`, duration: 0.4s)."
+  },
+  "media_assets": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1762625570087-6d98fca29531?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBicmlnaHQlMjBtZWRpY2FsJTIwY2xpbmljJTIwaW50ZXJpb3J8ZW58MHx8fHwxNzgwODk1MDkyfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Modern waiting room with bright interior. Use this as the right-side 50vw panel on the Admin Login screen. Add a very subtle `#D9A8A8` 10% overlay.",
+      "usage": "Admin Login Split Screen"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "guidance": "Use stroke-width 1.5 for a delicate, refined look matching the editorial theme. The fingerprint icon should be a prominent SVG, potentially a custom path or `Fingerprint` from lucide-react scaled massively."
+    }
+  },
+  "page_specifications": {
+    "admin_login": {
+      "layout": "50/50 Split screen. Left: White background, massive 'Cabinet Grotesk' greeting, minimal JWT login form. Right: `login_background` image covering the full height.",
+      "test_ids": ["admin-login-email", "admin-login-password", "admin-login-submit"]
+    },
+    "kiosk_check_in": {
+      "layout": "100vh flex-col center. Top: Massive digital clock (Cabinet Grotesk). Center: Fingerprint scanner UI with pulsing rings. Bottom: Status text.",
+      "states": [
+        "Idle: Soft rose pulse. Text: 'Place finger on scanner'.",
+        "Scanning: Faster pulse. Text: 'Identifying...'",
+        "Success: Rings turn `#A3B899`. Text: 'Check-in successful. Welcome, [Name].'",
+        "Error: Rings turn `#CD8B8B`. Text: 'Unrecognized fingerprint. Try again.'"
+      ],
+      "test_ids": ["kiosk-scanner-area", "kiosk-status-text"]
+    },
+    "dashboard_home": {
+      "layout": "Top nav with clinic logo. KPI row: 4 cards (Present Today, Absent, On Leave, Late) using large numerical typography. Below: Trend chart (Recharts) using primary pink color, and a miniaturized activity log.",
+      "test_ids": ["kpi-present", "kpi-absent", "kpi-late", "chart-attendance-trend"]
+    },
+    "employee_management": {
+      "layout": "List view with standard Shadcn table. Columns: Name, Role, Fingerprint Status (Boolean badge: Enrolled/Pending), Actions. Clicking 'Enroll' opens a modal that bridges to the local Python script.",
+      "test_ids": ["emp-table", "emp-enroll-btn", "emp-add-new-btn"]
+    },
+    "reports_and_shifts": {
+      "layout": "Filter bar at top (Date range picker, Employee dropdown). Table displaying check-in/out times and calculated hours. 'Export CSV' button on top right.",
+      "test_ids": ["report-date-picker", "report-export-csv", "shift-config-form"]
+    }
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure all text on `#D9A8A8` buttons uses `#2D2828` for APCA/WCAG AA compliance.",
+    "testing_attributes": "All interactive elements MUST use kebab-case `data-testid` attributes (e.g., `data-testid='export-csv-button'`)."
+  }
+}

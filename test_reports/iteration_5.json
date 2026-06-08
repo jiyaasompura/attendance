@@ -1,0 +1,52 @@
+{
+  "summary": "Iteration 5 backend feature suite passes 19/19 in new /app/backend/tests/test_iteration5_features.py covering shift detection, /me/* self-service, holiday→payroll deduction, paid-leave quota, xlsx/pdf exports, and notifications. Full backend pytest = 75/78 (96.2%); the 3 failures are stale assertions in test_new_features.py using deprecated leave types ('leave','sick'). FRONTEND IS COMPLETELY BROKEN: Layout.js references undefined `adminItems`/`employeeItems` variables (only `allItems` is declared), throwing `ReferenceError: adminItems is not defined` on every authenticated route. UI testing could not proceed beyond the login screen.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/users", "issue": "Body schema does not enforce employee_id when role='employee'. Spec says 'role=employee requires employee_id' but server only validates the link when employee_id is provided. A user can be created with role=employee and no link; subsequent /me/* calls return 400 'not linked'."},
+      {"endpoint": "POST /api/leaves (paid quota)", "issue": "Quota lookup uses {start_date: {$gte: 'YYYY-MM-01', $lte: 'YYYY-MM-31'}}. Months with 30/28/29 days still work because string compare is lexicographic ('2025-02-31' > '2025-02-28' alphabetically), but it's a code smell — prefer first-of-next-month exclusive bound."},
+      {"endpoint": "Tests stale", "issue": "/app/backend/tests/test_new_features.py::TestLeaves uses deprecated leave types 'leave'/'sick' → 422. Should be rewritten to paid/unpaid/emergency/medical."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Layout.js", "issue": "CRITICAL — references undefined `adminItems` and `employeeItems`. Only `allItems` is declared at the top. Every authenticated page crashes with `ReferenceError: adminItems is not defined`. Needs to split allItems into adminItems and employeeItems arrays.", "selector": "n/a (uncaught runtime error)", "priority": "CRITICAL"},
+      {"component": "Layout.js navItems", "issue": "No 'Holidays' nav entry in admin sidebar — spec requires /holidays admin nav item.", "selector": "[data-testid='nav-holidays']", "priority": "HIGH"},
+      {"component": "Layout.js navItems", "issue": "No 'My dashboard' nav entry for employee role — spec requires single 'My dashboard' nav item (to /me).", "selector": "[data-testid='nav-me']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Any post-login navigation", "issue": "100% blocked by Layout crash; could not verify Holidays page, MyDashboard, Reports export buttons, Users employee_id picker, or NotificationBell badge.", "affected_selectors": ["[data-testid='notif-bell']","[data-testid='report-export-xlsx']","[data-testid='report-export-pdf']","[data-testid='holiday-add-btn']","[data-testid='me-stat-worked']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration5_features.py",
+    "/app/test_reports/pytest/iteration5_features.xml",
+    "/app/test_reports/pytest/iteration5_all.xml"
+  ],
+  "action_items": [
+    "FIX Layout.js — declare `adminItems` and `employeeItems` arrays. Suggested: rename current `allItems` → `adminItems`, add Holidays entry, and define `employeeItems = [{ to:'/me', label:'My dashboard', testid:'nav-me', icon:LayoutDashboard }]`.",
+    "Add 'Holidays' to admin nav: { to:'/holidays', label:'Holidays', testid:'nav-holidays', icon: Calendar, adminOnly: true }.",
+    "Enforce employee_id requirement when role=='employee' in POST /api/users (return 400 if missing).",
+    "Update /app/backend/tests/test_new_features.py::TestLeaves to use new leave types (paid/unpaid/emergency/medical) — 3 tests fail with 422 against the new Literal type.",
+    "Re-run UI tests once Layout.js is fixed — backend is fully functional; only the React render crash is blocking."
+  ],
+  "critical_code_review_comments": [
+    "Layout.js:31-33 uses undefined identifiers `adminItems` and `employeeItems` — the page-wide ProtectedRoute element throws on every render. This is a top-priority blocker.",
+    "server.py:645-665 create_user does not enforce body.employee_id for role='employee'; subsequent /me/dashboard returns 400 'not linked to an employee record'. Either require it in the schema/handler or auto-redirect employees to a 'request link' UI.",
+    "server.py:734-747 paid-leave quota: range {start_date $gte 'YYYY-MM-01', $lte 'YYYY-MM-31'} works by lex comparison but is fragile if dates ever migrate to dt objects. Use first-of-next-month exclusive boundary.",
+    "server.py:1168-1177 create_holiday correctly fan-outs notifications to every employee-role user. Sequential await in a for-loop is fine for small N but consider asyncio.gather for hundreds of users.",
+    "server.py:1149-1164 list_holidays is auth-required (good); POST/DELETE are admin-only (good).",
+    "server.py:1290-1306 _attendance_rows includes the new 'shift' column — xlsx/pdf reports show shift; both responses verified via PK\\x03\\x04 and %PDF- magic bytes plus correct Content-Type."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration5_features.py (new — 19 tests, all green)"
+  ],
+  "success_rate": {"backend": "96.2% (75/78 pytest; 3 failures are stale leave-type tests in test_new_features.py)", "frontend": "0% (Layout crash blocks every authenticated route)"},
+  "test_credentials": "Admin admin@clinic.com / admin123 (from /app/memory/test_credentials.md). Test creates ephemeral employee-role users on the fly with @clinic.com emails.",
+  "seed_data_creation": "All test data is TEST_-prefixed and cleaned up in finally blocks (employees, leaves, holidays, users, attendance, notifications). A stale 2026-06-15 'Test Holiday' from a previous run was found and deleted by hand during testing to unblock regression payroll tests.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend iteration-5 features are solid — run `pytest /app/backend/tests/test_iteration5_features.py -v --asyncio-mode=auto`. Frontend was untestable due to Layout.js crash; once main agent fixes the missing `adminItems`/`employeeItems` declarations (and adds Holidays + My dashboard nav items), re-test: (1) admin sees Holidays page+CRUD, (2) Reports page xlsx/pdf download buttons fire correct endpoints, (3) NotificationBell shows unread count, (4) employee login lands on /me with the 4 stat cards (me-stat-worked/days/leave/salary), (5) Leave dropdown shows paid/unpaid/emergency/medical only.",
+  "rca of the issue": "Layout.js was refactored to split admin vs employee nav items, but the resulting code retains the OLD constant name `allItems` (line 16) yet later references the NEW names `adminItems` and `employeeItems` (line 32-33) that were never declared. Classic incomplete rename. The compiler doesn't catch it because JS ReferenceErrors only fire at runtime. Fix is mechanical: rename `allItems` → `adminItems`, then declare `const employeeItems = [{ to:'/me', label:'My dashboard', icon:LayoutDashboard, testid:'nav-me' }]` and add a `{ to:'/holidays', label:'Holidays', icon:Calendar, testid:'nav-holidays', adminOnly:true }` row to `adminItems`."
+}
